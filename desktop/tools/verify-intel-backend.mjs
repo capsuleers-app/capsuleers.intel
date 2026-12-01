@@ -1,8 +1,5 @@
-// Live check of the Local intel backend (capsuleers.app API v1 first, eve-kill fallback).
-// Network required. Run twice: normally, and with the site unreachable:
+// Live check of the Local intel backend (capsuleers.app API v1). Read-only, network required:
 //   node tools/verify-intel-backend.mjs
-//   CAPSULEERS_SITE=http://127.0.0.1:9 node tools/verify-intel-backend.mjs --fallback
-const FALLBACK = process.argv.includes("--fallback");
 const { localIntel, characterDetail } = await import("../src/intel.mjs");
 const { apiFamily } = await import("../src/capsuleers-api.mjs");
 
@@ -23,12 +20,12 @@ names.push("Nessuno Con Questo Nome Xq", names[0].toUpperCase());   // unknown +
 const t0 = Date.now();
 const res = await localIntel(names, { cap: 100 });
 const found = res.rows.filter((r) => r.found);
-ok(res.source === (FALLBACK ? "eve-kill" : "capsuleers"), `Local: sorgente ${res.source} (${Date.now() - t0} ms, ${names.length} nomi)`);
+ok(res.source === "capsuleers", `Local: sorgente ${res.source} (${Date.now() - t0} ms, ${names.length} nomi)`);
 ok(res.total === names.length - 1, `Local: il duplicato per maiuscole conta una volta (${res.total})`);
 ok(found.length >= names.length - 3, `Local: ${found.length} piloti risolti`);
 ok(res.rows.some((r) => r.name === "Nessuno Con Questo Nome Xq" && !r.found), "Local: il nome inesistente resta non trovato");
 ok(found.some((r) => r.corpTicker), "Local: ticker di corporazione presenti");
-if (!FALLBACK) ok(found.every((r) => r.window === 90 && r.eff == null), "Local: numeri a 90 giorni, nessuna efficienza ISK spacciata");
+ok(found.every((r) => r.window === 90 && r.eff == null), "Local: numeri a 90 giorni, nessuna efficienza ISK spacciata");
 
 const d = await characterDetail({ name: "TremalJack" });
 ok(d && d.kills > 1000 && d.play && d.partners.length && d.ships.length, "dettaglio pilota: totali, stile, compagni, navi");

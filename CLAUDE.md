@@ -12,7 +12,7 @@ npm start              # dev
 npm run pack           # cartella non pacchettizzata (test rapido)
 npm run dist:linux     # AppImage
 npm run dist:win       # installer NSIS (build su Windows)
-node desktop/tools/verify-intel-backend.mjs   # verifica live del backend intel (dalla root; --fallback per eve-kill)
+node desktop/tools/verify-intel-backend.mjs   # verifica live del backend intel (dalla root)
 ```
 Nessuna suite di test.
 

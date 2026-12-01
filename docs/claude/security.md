@@ -9,8 +9,7 @@ Hardened 2026-06-29 — full write-up in [`docs/security-review-2026-06-29.md`](
 - **CSP `<meta>` in `renderer/index.html`** — `connect-src 'self'` contains exfiltration (no direct renderer network — all egress via IPC); `img-src` pinned to `images.evetech.net`. Widen only the matching directive if you add a fetch/CDN.
 - **Electron fuses** via `electronFuses:` in `electron-builder.yml` (`runAsNode` etc. off, `onlyLoadAppFromAsar` on; `enableEmbeddedAsarIntegrityValidation` off pending a tested Windows build).
 - **`data:wipe-all` shows a main-process confirmation** before wiping (`wipe*` keys in `MSTR`).
-- **No hidden egress** — pilot names go to ESI and capsuleers.app for Local intel (eve-kill only as a
-  fallback), scans to capsuleers.app only on Share. No telemetry, no LLM.
+- **No hidden egress** — pilot names go to ESI and capsuleers.app for Local intel (never eve-kill or zKillboard), scans to capsuleers.app only on Share. No telemetry, no LLM.
 - **The privacy notice gates the clipboard AND the network** (`ensureConsent` in `main.mjs`,
   `privacy-consent.json` in userData, versioned by `CONSENT_VERSION`). It runs at launch before the
   watch starts, when the watch is turned on from the tray/button, and inside `runLocalIntel` — the
@@ -23,4 +22,4 @@ Hardened 2026-06-29 — full write-up in [`docs/security-review-2026-06-29.md`](
 
 **CSP without `unsafe-inline` for scripts.** The renderer JS lives in `renderer/renderer.js` (no inline
 scripts or `on*=` handlers). External values reaching `innerHTML` go through `esc()` / `nid()`;
-`characterDetail()` in `intel.mjs` coerces eve-kill/ESI numbers to finite values at the source.
+`characterDetail()` in `intel.mjs` coerces site/ESI numbers to finite values at the source.

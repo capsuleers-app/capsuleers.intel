@@ -15,8 +15,7 @@ two are **separate, independent repos** — Intel was extracted by copying only 
 features need; it has no shared package or submodule with IA, and IA is never modified from here.
 
 At runtime the app needs **no downloads and no setup**: every feature is either offline (D-Scan
-via the bundled `eve-fit-engine` SDE) or a live public-API lookup (capsuleers.app, ESI; eve-kill only
-as a fallback). The
+via the bundled `eve-fit-engine` SDE) or a live public-API lookup (capsuleers.app, ESI; never eve-kill or zKillboard). The
 installer is code-only (tens of MB).
 
 ## Architecture
@@ -43,17 +42,15 @@ variants like IA has).
   and shapes, rate-limited per IP, 404 "no such entity" apart from 503 "upstream unwell"). The SAME file
   as capsuleers.ia's — keep the two in step. Every v1 response carries `X-Capsuleers-Api`; without it the
   deployed site predates v1 and the call is retried on the legacy route (`apiFamily()`). Every call
-  returns `null` on any failure and the caller falls back to eve-kill direct.
+  returns `null` on any failure: that pilot has no data (no direct fallback to eve-kill).
 - [`intel.mjs`](../../desktop/src/intel.mjs) — mirrors the Local + drawer paths of capsuleers.ia's
   `intel.mjs`. `localIntel`: ESI `/universe/ids` for every name (one request), ONE site scan for every
-  pilot, ESI bulk affiliations — a 62-name Local in ~1 s vs ~32 s through eve-kill (3 calls per pilot,
-  still the fallback path). Its numbers are the **last 90 days** of the site's archive (`window: 90`,
+  pilot, ESI bulk affiliations — a 62-name Local in ~1 s; if the batch fails, a per-pilot path through the site's profile + intel. Its numbers are the **last 90 days** of the site's archive (`window: 90`,
   "90g" in the UI), so the danger thresholds are 30/150 kills, not the lifetime 100/500; the scan's
   `efficiency` is a kill/loss COUNT ratio and is never shown as ISK efficiency. `characterDetail`:
   lifetime totals from the site's profile + 90-day intel. Plus `analyzeDScan` (offline, bundled
   `eve-fit-engine` SDE) and `sharePilotIntel` / `shareDScan` (POST to capsuleers.app, 24h link).
-  Verified live by `node desktop/tools/verify-intel-backend.mjs` (and `CAPSULEERS_SITE=http://127.0.0.1:9
-  … --fallback` for the eve-kill path).
+  Verified live by `node desktop/tools/verify-intel-backend.mjs`.
   The eve-kill MCP dossier, the EVE Ref prices and the "chi e' X" chain were copied from IA but never
   reachable from this app's UI; they were removed (IA keeps them behind its AI chat).
 - [`intel-history.mjs`](../../desktop/src/intel-history.mjs) — disk-persisted share-link history

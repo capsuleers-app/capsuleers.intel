@@ -2,7 +2,7 @@
 // Opens the window, drives the clipboard-watch Local/D-Scan detection, and routes
 // the intel features to the renderer over IPC. No local LLM, no RAG index, no model
 // downloads: every feature here is either offline (D-Scan composition via the bundled
-// eve-fit-engine SDE) or a live public-API lookup (eve-kill, ESI, EVE Ref).
+// eve-fit-engine SDE) or a live public-API lookup (capsuleers.app, ESI, EVE Ref).
 import { app, BrowserWindow, ipcMain, Menu, Tray, nativeImage, shell, Notification, dialog, screen, clipboard, session } from "electron";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -94,11 +94,11 @@ const MSTR = {
     notifBody: (n) => `${n} piloti negli appunti — clicca per l'intel`,
     confirmTitle: "Intel Local",
     confirmMsg: (n) => `Mostrare l'intel per ${n} piloti?`,
-    confirmDetail: "I nomi rilevati negli appunti sembrano una Local di EVE. Verranno inviati a ESI (Fenris Creations) e a capsuleers.app per l'intel; a eve-kill.com solo se il sito non risponde.",
+    confirmDetail: "I nomi rilevati negli appunti sembrano una Local di EVE. Verranno inviati a ESI (Fenris Creations) e a capsuleers.app per l'intel.",
     consentTitle: "Capsuleers.Intel — appunti e privacy",
     consentMsg: "Attivare l'intel dagli appunti?",
     consentDetail: "Capsuleers.Intel controlla il testo che copi (Ctrl+C) per riconoscere una Local o un D-Scan di EVE, e prima di ogni analisi ti chiede conferma.\n\n" +
-      "• Local: i nomi dei piloti vengono inviati a ESI (Fenris Creations) per ricavarne gli id e a capsuleers.app per l'intel; a eve-kill.com solo se il sito non risponde.\n" +
+      "• Local: i nomi dei piloti vengono inviati a ESI (Fenris Creations) per ricavarne gli id e a capsuleers.app per l'intel.\n" +
       "• D-Scan: l'analisi avviene interamente sul tuo computer.\n" +
       "• Condivisione: la scansione va a capsuleers.app solo quando premi Condividi (link valido 24 ore).\n\n" +
       "Nessun altro dato lascia il computer. Puoi disattivare la lettura degli appunti in ogni momento dal tray.",
@@ -128,11 +128,11 @@ const MSTR = {
     notifBody: (n) => `${n} pilots in the clipboard — click for intel`,
     confirmTitle: "Local intel",
     confirmMsg: (n) => `Show intel for ${n} pilots?`,
-    confirmDetail: "The names detected in the clipboard look like an EVE Local. They will be sent to ESI (Fenris Creations) and capsuleers.app for the intel; to eve-kill.com only if the site does not answer.",
+    confirmDetail: "The names detected in the clipboard look like an EVE Local. They will be sent to ESI (Fenris Creations) and capsuleers.app for the intel.",
     consentTitle: "Capsuleers.Intel — clipboard and privacy",
     consentMsg: "Enable intel from the clipboard?",
     consentDetail: "Capsuleers.Intel inspects the text you copy (Ctrl+C) to recognize an EVE Local or D-Scan, and asks for confirmation before every analysis.\n\n" +
-      "• Local: pilot names are sent to ESI (Fenris Creations) to resolve their ids and to capsuleers.app for the intel; to eve-kill.com only if the site does not answer.\n" +
+      "• Local: pilot names are sent to ESI (Fenris Creations) to resolve their ids and to capsuleers.app for the intel.\n" +
       "• D-Scan: the analysis runs entirely on your computer.\n" +
       "• Sharing: the scan goes to capsuleers.app only when you press Share (link valid 24 hours).\n\n" +
       "No other data leaves your computer. You can turn clipboard reading off at any time from the tray.",
@@ -240,7 +240,7 @@ function createWindow() {
   win.on("move", scheduleSaveWindowState);
   win.on("close", saveWindowState);
 
-  // External links (eve-kill, capsuleers.app share links) open in the system browser.
+  // External links (capsuleers.app share links, PvP page) open in the system browser.
   const openExternal = (url) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); };
   win.webContents.setWindowOpenHandler(({ url }) => { openExternal(url); return { action: "deny" }; });
   win.webContents.on("will-navigate", (e, url) => { e.preventDefault(); openExternal(url); });
@@ -345,7 +345,7 @@ function runScan(payload) {
   else runLocalIntel(payload.names);
 }
 
-// Local roster → per-pilot eve-kill intel (incremental results to the renderer).
+// Local roster → per-pilot intel from capsuleers.app (incremental results to the renderer).
 async function runLocalIntel(names) {
   // Pilot names leave the machine here: never without the privacy notice accepted.
   // Reachable without the watch (tray "scan now"), so the watch's gate is not enough.
