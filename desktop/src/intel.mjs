@@ -2,27 +2,13 @@
 //
 // Primary backend: capsuleers.app (see capsuleers-api.mjs, the site's public API
 // v1) — its own killmail archive for the batch Local scan and the 90-day pilot
-// intel, eve-kill's lifetime totals behind the site's cache. Names resolve through
-// ESI. eve-kill.com is kept ONLY as the fallback when the site does not answer, and
-// for names ESI cannot resolve exactly. Mirrors capsuleers.ia's desktop/src/intel.mjs
+// intel, lifetime totals served by the site (eve-kills / ESI behind its cache). Names
+// resolve through ESI. No third-party killboard is called from here: when the
+// site does not answer, the pilot simply has no data. Mirrors capsuleers.ia's desktop/src/intel.mjs
 // (Local + drawer paths); the "chi e' X" chat intel lives only there.
 import { USER_AGENT as UA } from "./user-agent.mjs";
 import { loadBundledDataset } from "eve-fit-engine/node";
 import * as site from "./capsuleers-api.mjs";
-
-const BASE = "https://eve-kill.com/api";
-
-// eve-kill REST — fallback only.
-async function get(pathQ) {
-  const r = await fetch(BASE + pathQ, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(12000) });
-  if (!r.ok) throw new Error(`eve-kill HTTP ${r.status}`);
-  return r.json();
-}
-
-function parseId(hit) {
-  const m = String(hit.id || "").match(/^(alliance|corporation|character)_(\d+)$/);
-  return m ? { type: m[1], id: Number(m[2]) } : null;
-}
 
 // Names → ids via ESI /universe/ids: official, exact, case-insensitive, 499 names
 // per request.
@@ -42,26 +28,13 @@ async function esiIds(names) {
   return out;
 }
 
-// A ticker is 1-5 characters with no space. ESI cannot search tickers, and a short
-// word is also often SOMEONE's name ("CONDI" is a pilot AND an alliance ticker): for
-// such queries eve-kill's hits are merged in, so the disambiguation still offers both
-// — as it did when eve-kill was the only search.
-const TICKER_LIKE = /^[^\s]{1,5}$/;
-
-// Pilot stats + intel: the site first (lifetime totals from its eve-kill cache, the
-// 90-day intel from its own archive), eve-kill direct only for what the site did not
-// return. { stats, intel, fromSite } — either half may be null.
+// Pilot stats + intel, both from the site (lifetime totals from its profile, the
+// 90-day intel from its own archive). { stats, intel, fromSite } — either half may be
+// null.
 async function pilotData(id) {
   const [prof, pi] = await Promise.all([site.entityProfile("character", id), site.pilotIntel(id)]);
-  let stats = prof?.stats || null, intel = pi?.intel || null;
-  const fromSite = !!(stats || intel);
-  const [st, it] = await Promise.allSettled([
-    stats ? null : get(`/characters/${id}/stats`),
-    intel || pi ? null : get(`/characters/${id}/intel?days=90`),
-  ]);
-  stats ||= st.status === "fulfilled" ? st.value : null;
-  intel ||= it.status === "fulfilled" ? it.value : null;
-  return { stats, intel, fromSite };
+  const stats = prof?.stats || null, intel = pi?.intel || null;
+  return { stats, intel, fromSite: !!(stats || intel) };
 }
 
 // ── Group intel for a Local (list of names from the clipboard) ──────────────
@@ -96,7 +69,7 @@ async function affiliation(charId) {
 }
 
 // Estimates the danger level (0=unknown · 1=low · 2=medium · 3=high) of a
-// character from eve-kill data, to highlight dangerous pilots.
+// character from the site's data, to highlight dangerous pilots.
 function dangerScore(stats, intel) {
   if (!stats && !intel) return 0;                 // no data → unknown
   let s = 1;                                       // has data → at least low
@@ -109,19 +82,13 @@ function dangerScore(stats, intel) {
   return s;
 }
 
-// Resolves a single character by exact name → ID: ESI first (exact), eve-kill's
-// fuzzy search only if ESI does not know the name.
+// Resolves a single character by exact name → ID through ESI.
 async function charIdByName(name) {
   try {
     const d = await esiIds([name]);
     if (d.characters[0]) return { id: d.characters[0].id, name: d.characters[0].name };
-  } catch { /* ESI down: try eve-kill */ }
-  let hits;
-  try { hits = (await get(`/search?q=${encodeURIComponent(name)}&limit=5`)).hits || []; } catch { return null; }
-  const hit = hits.find((h) => /^character_/.test(String(h.id))) || null;
-  if (!hit) return null;
-  const pid = parseId(hit);
-  return pid ? { id: pid.id, name: hit.name } : null;
+  } catch { /* ESI down: unresolved */ }
+  return null;
 }
 
 // Concise summary card of a character for the Local table.
@@ -129,13 +96,8 @@ async function charIdByName(name) {
 async function characterRow(name) {
   const idn = await charIdByName(name);
   if (!idn) return { name, id: null, danger: 0, kills: null, losses: null, eff: null, flags: [], found: false };
-  const [st, it, aff] = await Promise.allSettled([
-    get(`/characters/${idn.id}/stats`),
-    get(`/characters/${idn.id}/intel?days=90`),
-    affiliation(idn.id),
-  ]);
-  const stats = st.status === "fulfilled" ? st.value : null;
-  const intel = it.status === "fulfilled" ? it.value : null;
+  const [pd, aff] = await Promise.allSettled([pilotData(idn.id), affiliation(idn.id)]);
+  const { stats = null, intel = null } = pd.status === "fulfilled" ? pd.value : {};
   const { corp = null, alliance = null } = aff.status === "fulfilled" ? aff.value : {};
   const flags = [];
   if (intel?.capital_pilot) flags.push("capital");
@@ -257,7 +219,7 @@ async function localIntelBatch(target, onProgress) {
  * - onProgress(done, total): progress callback
  * Returns { rows, total, resolved, capped, source } with rows sorted alphabetically.
  * Kills/losses are the site archive's last 90 days (`window: 90` on each row); only
- * if the site is unreachable does it fall back to per-pilot eve-kill lifetime stats.
+ * if the site is unreachable does it fall back to per-pilot lifetime stats from the site.
  */
 export async function localIntel(names, { cap = 100, concurrency = 4, onProgress } = {}) {
   const uniq = [...new Map((names || []).map((n) => n.trim()).filter(Boolean).map((n) => [n.toLowerCase(), n])).values()];
@@ -266,7 +228,7 @@ export async function localIntel(names, { cap = 100, concurrency = 4, onProgress
   const capped = total > cap;
 
   let rows = await localIntelBatch(target, onProgress);
-  const source = rows ? "capsuleers" : "eve-kill";
+  const source = "capsuleers";
   if (!rows) {
     const tasks = target.map((n) => () => characterRow(n));
     rows = (await pool(tasks, concurrency, (_r, done) => onProgress?.(done, target.length))).filter(Boolean);
@@ -411,7 +373,7 @@ export async function analyzeDScan(rows) {
   return { total: rows.length, system, shipUnits, shipClasses, ships, other };
 }
 
-// Coerce external (eve-kill / ESI) values to finite numbers at the source: the renderer
+// Coerce external (site / ESI) values to finite numbers at the source: the renderer
 // interpolates them into innerHTML, so a string payload must never get through.
 const n0 = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const numOrNull = (v) => { if (v == null) return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
