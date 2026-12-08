@@ -62,7 +62,27 @@
       fc: r.flags.find((f) => f.startsWith('FC:'))?.slice(3) || null, bait: r.flags.includes('bait') ? 'Medium' : null,
       play: { solo: 12, small: 21, fleet: 67 }, dominant: 'Fleet',
       partners, ships: SHIPS.map(([id, name], i) => ({ id, name, count: 18 - i * 3 })),
+      // A pilot with at most one kill shows the "no kills in 90 days" variant.
+      w90: r.kills > 1 ? { kills: r.kills, losses: r.losses } : { kills: 0, losses: 13 }, gangPct: r.kills > 1 ? 88 : 0, avgGang: r.kills > 1 ? 24 : 0, cynoDeaths: r.kills > 1 ? 1 : 0, awox: 0, baitCount: r.kills > 1 ? 0 : 2,
+      groups: [{ id: 99100002, name: 'Ashen Lantern Collective', count: 88, kind: 'corporation' }, { id: 99100001, name: 'Vanguard Kestrel Pact', count: 21, kind: 'alliance' }],
+      targets: [{ id: 99100001, name: 'Vanguard Kestrel Pact', count: 62, kind: 'alliance' }, { id: 99100002, name: 'Ashen Lantern Collective', count: 11, kind: 'corporation' }],
+      shipsLost: SHIPS.slice(0, 3).map(([id, name], i) => ({ id, name, count: 3 - i })),
     };
+  };
+  // Kills and losses feed: 30 invented killmails, 25 per page (a short second page ends the list).
+  const FEED = Array.from({ length: 30 }, (_, i) => {
+    const [shipId, ship] = SHIPS[i % SHIPS.length], loss = i % 3 === 0;
+    return {
+      id: 900000 + i, time: new Date(NOW - (i * 9 + 2) * 86400_000).toISOString(), loss, shipId, ship,
+      system: ['PB-0C1', 'Y-MPWL', 'Jita', '9-VO0Q'][i % 4], region: ['Fountain', 'Fountain', 'The Forge', 'Fountain'][i % 4], sec: [-0.3, -0.2, 0.9, -0.4][i % 4],
+      value: 12_000_000 + i * 17_300_000, who: loss ? (i % 2 ? 'Coreli Guardian Initiate' : 'Sera Kovanth') : 'Nyx Talvera',
+    };
+  });
+  const feed = async ({ page = 1, side } = {}) => {
+    await new Promise((r) => setTimeout(r, 350));
+    const all = FEED.filter((r) => !side || (side === 'victim') === r.loss);
+    const rows = all.slice((page - 1) * 25, page * 25);
+    return { rows, last: rows.length < 25 };
   };
 
   const dscan = {
@@ -99,6 +119,7 @@
     local: {
       toggle: async () => {}, state: async () => true, scan: noop, confirm: noop,
       detail: async (who) => detail(who),
+      feed,
       share: share('intel', rows.length),
       shareDScan: share('dscan', dscan.total),
       history: { list: async () => history, clear: async () => {} },

@@ -48,7 +48,7 @@ variants like IA has).
   pilot, ESI bulk affiliations — a 62-name Local in ~1 s; if the batch fails, a per-pilot path through the site's profile + intel. Its numbers are the **last 90 days** of the site's archive (`window: 90`,
   "90g" in the UI), so the danger thresholds are 30/150 kills, not the lifetime 100/500; the scan's
   `efficiency` is a kill/loss COUNT ratio and is never shown as ISK efficiency. `characterDetail`:
-  lifetime totals from the site's profile + 90-day intel. Plus `analyzeDScan` (offline, bundled
+  lifetime totals from the site's profile + 90-day intel (stats, gruppi, bersagli, navi usate/perse). Dossier v2 (dic 2026): schede Intel 90 giorni / Kill e perdite, killboard su kb.capsuleers.app. Plus `analyzeDScan` (offline, bundled
   `eve-fit-engine` SDE) and `sharePilotIntel` / `shareDScan` (POST to capsuleers.app, 24h link).
   Verified live by `node desktop/tools/verify-intel-backend.mjs`.
   The eve-kill MCP dossier, the EVE Ref prices and the "chi e' X" chain were copied from IA but never
@@ -67,7 +67,7 @@ variants like IA has).
 
 ### IPC surface
 
-`local:*` (toggle/state/scan/confirm/detail/share + history), `dscan:share`, `clipboard:write`,
+`local:*` (toggle/state/scan/confirm/detail/feed/share + history; `feed` = una pagina di kill e perdite del pilota, `pilotFeed` in intel.mjs, chiamato solo dal dossier alla prima apertura della scheda «Kill e perdite»), `dscan:share`, `clipboard:write`,
 `win:*` (minimize/maximize/close/mini/restore/set-min-width). Plus the renderer-bound events
 `local:detected|start|progress|result`, `dscan:start|result`, `win:state|mini-state`.
 

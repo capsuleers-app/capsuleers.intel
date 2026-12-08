@@ -1,6 +1,6 @@
 // Live check of the Local intel backend (capsuleers.app API v1). Read-only, network required:
 //   node tools/verify-intel-backend.mjs
-const { localIntel, characterDetail } = await import("../src/intel.mjs");
+const { localIntel, characterDetail, pilotFeed } = await import("../src/intel.mjs");
 const { apiFamily } = await import("../src/capsuleers-api.mjs");
 
 let fail = 0;
@@ -29,6 +29,10 @@ ok(found.every((r) => r.window === 90 && r.eff == null), "Local: numeri a 90 gio
 
 const d = await characterDetail({ name: "TremalJack" });
 ok(d && d.kills > 1000 && d.play && d.partners.length && d.ships.length, "dettaglio pilota: totali, stile, compagni, navi");
+ok(d.w90 && d.w90.kills > 0 && d.groups.length && d.targets.length && d.shipsLost.length && d.gangPct != null, "dettaglio pilota: 90 giorni, gruppi, bersagli, navi perse");
+const f1 = await pilotFeed({ id: d.id, page: 1 }), f2 = await pilotFeed({ id: d.id, page: 2, side: "victim" });
+ok(f1 && f1.rows.length === 25 && !f1.last && f1.rows.every((r) => r.id && r.ship), "feed: prima pagina piena, righe normalizzate");
+ok(f2 && f2.rows.length && f2.rows.every((r) => r.loss), "feed: side=victim con page restituisce solo perdite");
 const d2 = await characterDetail({ id: 789877270 });
 ok(d2 && d2.name && d2.corpTicker, "dettaglio pilota per id: nome e ticker");
 
