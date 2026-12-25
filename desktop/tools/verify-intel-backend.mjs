@@ -1,7 +1,6 @@
 // Live check of the Local intel backend (capsuleers.app API v1). Read-only, network required:
 //   node tools/verify-intel-backend.mjs
 const { localIntel, characterDetail, pilotFeed } = await import("../src/intel.mjs");
-const { apiFamily } = await import("../src/capsuleers-api.mjs");
 
 let fail = 0;
 const ok = (cond, msg) => { console.log(`${cond ? "✓" : "✗"} ${msg}`); if (!cond) fail++; };
@@ -36,5 +35,4 @@ ok(f2 && f2.rows.length && f2.rows.every((r) => r.loss), "feed: side=victim con 
 const d2 = await characterDetail({ id: 789877270 });
 ok(d2 && d2.name && d2.corpTicker, "dettaglio pilota per id: nome e ticker");
 
-console.log(`famiglia API del sito: ${apiFamily()}`);
 process.exit(fail ? 1 : 0);
