@@ -38,10 +38,10 @@ variants like IA has).
   (`#local-summary`, built by `aggregateLocal` / `renderLocalSummary`) above the pilot list:
   alliance / corporation / pilot totals plus a chip per detected alliance (logo + name + count).
 - [`capsuleers-api.mjs`](../../desktop/src/capsuleers-api.mjs) — **capsuleers.app is the intel backend**,
-  through the site's public API v1 (`/api/v1/…`, contract in the site's `shared/api-v1.ts`: stable paths
+  through the site's public API v1 (`/api/v1/…`, contract in the site's `frontend/src/lib/core/api-v1.ts`: stable paths
   and shapes, rate-limited per IP, 404 "no such entity" apart from 503 "upstream unwell"). The SAME file
-  as capsuleers.ia's — keep the two in step. Every v1 response carries `X-Capsuleers-Api`; without it the
-  deployed site predates v1 and the call is retried on the legacy route (`apiFamily()`). Every call
+  as capsuleers.ia's — keep the two in step. It uses **only `/api/v1`** (no fallback to the site's
+  internal routes; the two share endpoints are in `intel.mjs`). Every call
   returns `null` on any failure: that pilot has no data (no direct fallback to eve-kill).
 - [`intel.mjs`](../../desktop/src/intel.mjs) — mirrors the Local + drawer paths of capsuleers.ia's
   `intel.mjs`. `localIntel`: ESI `/universe/ids` for every name (one request), ONE site scan for every
