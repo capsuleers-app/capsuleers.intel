@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "electron-updater": "^6.8.11",
-    "eve-fit-engine": "^0.2.40"
+    "eve-fit-engine": "^0.2.41"
   },
   "devDependencies": {
     "electron": "^45.8.2",
